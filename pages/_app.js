@@ -104,8 +104,14 @@ export default function App({ Component, pageProps }) {
       setPhase('gone');
       return;
     }
+    // The App Store / Google Play app: behaves like the home-screen app (no "Tap to enter" gate).
+    const native = safe(() => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()), false);
+    if (native) {
+      local.set('dino_seen', '1');
+      import('../lib/nativeApp').then((m) => m.initNativeApp({ lang: local.get('dinoLang') === 'es' ? 'es' : 'en' })).catch(() => {});
+    }
     const seen = local.get('dino_seen') === '1';
-    const standalone =
+    const standalone = native ||
       safe(() => window.matchMedia('(display-mode: standalone)').matches, false) || window.navigator.standalone === true;
     const launched = session.get('dino_launch') === '1';
 

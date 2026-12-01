@@ -1,7 +1,14 @@
 // 🔔 button in the top bar: customers tap it to get promo / reminder notifications on their phone.
 // Hidden where the phone can't do it (e.g. iPhone in a Safari tab: add DinoMeals to the Home Screen first).
 import { useEffect, useState } from 'react';
-import { customerPushState, enableCustomerPush, disableCustomerPush, healCustomerPush, pushSupported } from '../lib/customerPush';
+import { customerPushState as webState, enableCustomerPush as webEnable, disableCustomerPush as webDisable, healCustomerPush, pushSupported as webSupported } from '../lib/customerPush';
+import { isNativeApp, nativePushState, enableNativePush, disableNativePush } from '../lib/nativeApp';
+
+// In the App Store / Google Play app the bell uses the phone's own notifications.
+const pushSupported = () => isNativeApp() || webSupported();
+const customerPushState = () => (isNativeApp() ? nativePushState() : webState());
+const enableCustomerPush = (lang) => (isNativeApp() ? enableNativePush(lang) : webEnable(lang));
+const disableCustomerPush = () => (isNativeApp() ? disableNativePush() : webDisable());
 
 const SEEN = 'dino_bell_seen';
 const TXT = {
@@ -31,7 +38,7 @@ export default function NotifyBell({ lang = 'en' }) {
     if (!pushSupported() || new URLSearchParams(window.location.search).get('admin') === '1') return;
     customerPushState().then((s) => {
       setState(s);
-      if (s === 'on') healCustomerPush(lang);
+      if (s === 'on' && !isNativeApp()) healCustomerPush(lang);
     });
     try { setFresh(localStorage.getItem(SEEN) !== '1'); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps

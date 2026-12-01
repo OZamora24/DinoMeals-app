@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import HomeScreenGuide, { isStandalone } from './HomeScreenGuide';
+import { isNativeApp } from '../lib/nativeApp';
 import NotifyBell from './NotifyBell';
 import MyOrders from './MyOrders';
 
@@ -19,7 +20,7 @@ export default function SiteNav({ lang, setLang, t, cta = true, spin = false }) 
   useEffect(() => {
     const isAdmin = new URLSearchParams(window.location.search).get('admin') === '1';
     setAdmin(isAdmin);
-    if (isStandalone() || isAdmin) return;
+    if (isStandalone() || isAdmin || isNativeApp()) return; // the store app doesn't need "Add to Home Screen"
     setShowApp(true);
     setFresh(store.get(SEEN) !== '1');
   }, []);

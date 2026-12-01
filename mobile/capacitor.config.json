@@ -1,0 +1,18 @@
+{
+  "appId": "app.dinomeals.order",
+  "appName": "DinoMeals",
+  "webDir": "www",
+  "backgroundColor": "#121010",
+  "server": {
+    "url": "https://dinomeals.app/?app=1",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "ios": { "contentInset": "never", "scheme": "DinoMeals", "limitsNavigationsToAppBoundDomains": false },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "launchAutoHide": false, "backgroundColor": "#121010", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#121010", "overlaysWebView": false },
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

@@ -152,3 +152,13 @@ create table if not exists public.login_guard (
 );
 alter table public.login_guard enable row level security;
 create policy "server only" on public.login_guard for all to anon, authenticated using (private.dino_authorized()) with check (private.dino_authorized());
+
+-- App Store / Google Play app: phones that turned on notifications (lib/nativePush.js, /api/native-push)
+create table if not exists native_push (
+  token text primary key,
+  platform text not null check (platform in ('ios', 'android')),
+  lang text not null default 'en',
+  updated_at timestamptz not null default now()
+);
+alter table native_push enable row level security;
+create policy "server only" on public.native_push for all to anon, authenticated using (private.dino_authorized()) with check (private.dino_authorized());

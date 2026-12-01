@@ -1,0 +1,30 @@
+# Codemagic cloud Mac builds for the DinoMeals iPhone app (mobile/ folder, Capacitor).
+# ios-simulator: no Apple account needed. Makes DinoMeals-simulator.zip for appetize.io / the video.
+# (The signed App Store workflow gets added once Dino Meals LLC is in the Apple Developer Program.)
+workflows:
+  ios-simulator:
+    name: iPhone app (Simulator build)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Install app tools
+        script: cd mobile && npm ci
+      - name: Add iOS project if missing + sync
+        script: |
+          cd mobile
+          [ -d ios ] || npx cap add ios
+          npx cap sync ios
+      - name: Build iPhone app (Simulator)
+        script: |
+          cd mobile/ios/App
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          cd build/Build/Products/Debug-iphonesimulator
+          zip -qr "$CM_BUILD_DIR/DinoMeals-simulator.zip" App.app
+    artifacts:
+      - DinoMeals-simulator.zip
