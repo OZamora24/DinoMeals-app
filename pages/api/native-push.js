@@ -1,9 +1,10 @@
 import { rateLimit } from '../../lib/rateLimit';
-import { addNativePush, removeNativePush } from '../../lib/db';
+import { addNativePush, removeNativePush, linkedPhones } from '../../lib/db';
 import { cleanToken, cleanPlatform } from '../../lib/nativePush';
 
 // Public: the App Store / Google Play app turns notifications on or off for this phone.
-//   POST   { token, platform: 'ios' | 'android', lang }   saves the phone's notification token
+//   POST   { token, platform: 'ios' | 'android', lang, orders }   saves the phone's notification token;
+//          `orders` = private codes of the orders saved on it, so review reminders only go to customers
 //   DELETE { token }                                       removes it
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -15,7 +16,8 @@ export default async function handler(req, res) {
     if (req.method === 'DELETE') { await removeNativePush(token); return res.status(200).json({ ok: true }); }
     const platform = cleanPlatform(req.body && req.body.platform);
     if (!platform) return res.status(400).json({ error: 'bad_platform' });
-    await addNativePush(token, platform, req.body && req.body.lang);
+    const phones = await linkedPhones('native_push', 'token', token, req.body && req.body.orders);
+    await addNativePush(token, platform, req.body && req.body.lang, phones);
     return res.status(200).json({ ok: true });
   } catch (e) {
     console.error('native-push', e && e.message);

@@ -162,3 +162,8 @@ create table if not exists native_push (
 );
 alter table native_push enable row level security;
 create policy "server only" on public.native_push for all to anon, authenticated using (private.dino_authorized()) with check (private.dino_authorized());
+
+-- Review reminders only for real customers (Dec 2026): the customer phone numbers each device's
+-- notifications are linked to (from the private codes of the orders saved on that device).
+alter table customer_push add column if not exists phones text[] not null default '{}';
+alter table native_push add column if not exists phones text[] not null default '{}';

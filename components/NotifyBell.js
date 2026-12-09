@@ -2,7 +2,7 @@
 // Hidden where the phone can't do it (e.g. iPhone in a Safari tab: add DinoMeals to the Home Screen first).
 import { useEffect, useState } from 'react';
 import { customerPushState as webState, enableCustomerPush as webEnable, disableCustomerPush as webDisable, healCustomerPush, pushSupported as webSupported } from '../lib/customerPush';
-import { isNativeApp, nativePushState, enableNativePush, disableNativePush } from '../lib/nativeApp';
+import { isNativeApp, nativePushState, enableNativePush, disableNativePush, relinkNativePush } from '../lib/nativeApp';
 
 // In the App Store / Google Play app the bell uses the phone's own notifications.
 const pushSupported = () => isNativeApp() || webSupported();
@@ -43,6 +43,15 @@ export default function NotifyBell({ lang = 'en' }) {
     try { setFresh(localStorage.getItem(SEEN) !== '1'); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A new order was saved on this phone (🧾 My orders): link it to the notifications, so the Tuesday
+  // "rate your meals" reminder reaches this customer (it only goes to people who ordered).
+  useEffect(() => {
+    if (state !== 'on') return undefined;
+    const relink = () => (isNativeApp() ? relinkNativePush(lang) : healCustomerPush(lang));
+    window.addEventListener('dino-orders', relink);
+    return () => window.removeEventListener('dino-orders', relink);
+  }, [state, lang]);
 
   useEffect(() => {
     if (!msg) return undefined;

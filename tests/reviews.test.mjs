@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { displayName, itemsToRate, cleanReview, canReview, reviewOpensOn, summarize, mealScores, scoreboard, publicReview, orderToAsk, partKey, keyLabel } from '../lib/reviews.js';
+import { displayName, itemsToRate, cleanReview, canReview, reviewOpensOn, summarize, mealScores, scoreboard, publicReview, orderToAsk, partKey, keyLabel, reviewAskList } from '../lib/reviews.js';
 import { rateLine, reminderMessage } from '../lib/sms.js';
-import { promoPayload } from '../lib/pushPayload.js';
+import { promoPayload, cleanOrderTokens, mergePhones, rowsForPhones } from '../lib/pushPayload.js';
 
 const order = {
   id: 'o1', order_no: 1093, phone_digits: '9095550199', customer_name: 'maria del carmen lopez', status: 'new', cook_date: '2026-11-08',
@@ -81,4 +81,39 @@ test('the rate line rides in the Thursday reminder; the Tuesday push opens /rate
   assert.equal(p.id, '');
   assert.equal(promoPayload({ id: 'x1', title: 'T', body: 'B' }).url, '/?promo=x1');
   assert.equal(promoPayload({ id: 'x1', title: 'T', body: 'B', url: 'https://evil.example' }).url, '/?promo=x1');
+});
+
+test('Tuesday review push: only customers who picked up this Sunday, same 4-week rule', () => {
+  const o = (id, phone, cook, extra = {}) => ({ id, phone_digits: phone, cook_date: cook, status: 'done', ...extra });
+  const week = [
+    o('new1', '9095550001', '2026-12-06'), // first order ever -> ask
+    o('reg1', '9095550002', '2026-12-06'), // regular, asked 2 weeks ago -> skip
+    o('rev1', '9095550003', '2026-12-06'), // already reviewed -> skip
+    o('can1', '9095550004', '2026-12-06', { status: 'cancelled' }), // cancelled -> never
+    o('old1', '9095550005', '2026-12-06'), // regular, last asked 6 weeks ago -> ask
+  ];
+  const all = [
+    ...week,
+    o('reg0', '9095550002', '2026-11-22', { review_asked_at: '2026-11-24T02:00:00Z' }),
+    o('old0', '9095550005', '2026-10-25', { review_asked_at: '2026-10-27T02:00:00Z' }),
+    o('x', '9095559999', '2026-11-29'), // ordered last week, not this week -> not asked
+  ];
+  const list = reviewAskList(week, all, new Set(['rev1']), '2026-12-08', '2026-12-09T02:00:00Z');
+  assert.deepEqual(list.map((a) => [a.phone, a.order.id]), [['9095550001', 'new1'], ['9095550005', 'old1']]);
+  assert.deepEqual(reviewAskList([], all, new Set(), '2026-12-08'), []);
+});
+
+test('notifications are linked to customers by their own order codes; review push skips unlinked phones', () => {
+  assert.deepEqual(cleanOrderTokens(['abc123', 'abc123', 'bad code', 5, 'Zz99yy88']), ['abc123', 'Zz99yy88']);
+  assert.equal(cleanOrderTokens(Array.from({ length: 30 }, (_, i) => `tok${100 + i}`)).length, 10);
+  const orders = [
+    { phone_digits: '9095550001', status: 'new', created_at: '2026-12-01' },
+    { phone_digits: '9095550002', status: 'cancelled', created_at: '2026-12-02' },
+    { phone_digits: '123', status: 'new', created_at: '2026-12-03' },
+  ];
+  assert.deepEqual(mergePhones(['9095550009'], orders), ['9095550001', '9095550009']);
+  const rows = [{ endpoint: 'a', phones: ['9095550001'] }, { endpoint: 'b', phones: [] }, { endpoint: 'c' }, { endpoint: 'd', phones: ['9095550005', '9095550001'] }];
+  assert.deepEqual(rowsForPhones(rows, new Set(['9095550001'])).map((r) => r.endpoint), ['a', 'd']);
+  assert.deepEqual(rowsForPhones(rows, ['9095557777']), []);
+  assert.equal(rowsForPhones(rows).length, 4); // promos: everyone
 });
