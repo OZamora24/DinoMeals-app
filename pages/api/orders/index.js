@@ -2,7 +2,7 @@ import { insertOrder, listOrders, updateOrder, deleteOrder, getOrder, getSetting
 import { isValidSession } from '../../../lib/adminSession';
 import { rateLimit } from '../../../lib/rateLimit';
 import { notifyNewOrder } from '../../../lib/push';
-import { buildOrderRow, buildMonthlyRows, repriceOrder, normalizePhone, PAY, STATUSES, clean } from '../../../lib/orderRow';
+import { buildOrderRow, buildMonthlyRows, repriceOrder, normalizePhone, validPhone, PAY, STATUSES, clean } from '../../../lib/orderRow';
 import { textCustomer } from '../../../lib/orderTexts';
 import { upsertReminder, ordersByPhone, ordersByMonthly } from '../../../lib/db';
 import { publicOrder } from '../../../lib/orderView';
@@ -86,7 +86,7 @@ export default async function handler(req, res) {
       }
       if ('phone' in p) {
         const d = normalizePhone(p.phone);
-        if (d.length !== 10) return res.status(400).json({ error: 'phone_required' });
+        if (!validPhone(d)) return res.status(400).json({ error: 'phone_required' });
         patch.phone = clean(p.phone, 30);
         patch.phone_digits = d;
       }
