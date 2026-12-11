@@ -17,3 +17,15 @@ Sounds/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# never on GitHub: signing keys, business documents, big media and build files
+*.jks
+*.keystore
+DinoMeals-Keys/
+DinoMeals-keys/
+IRS/
+Video_Edits/
+*.zip
+*.mp4
+*.mov
+mobile/google-services.json

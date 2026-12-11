@@ -1,5 +1,8 @@
 # Codemagic cloud Mac builds for the DinoMeals iPhone app (mobile/ folder, Capacitor).
 # ios-simulator: no Apple account needed. Makes DinoMeals-simulator.zip for appetize.io / the video.
+# android-release: signed Google Play app bundle (.aab) — upload it in Play Console (Internal testing first).
+#   Needs the upload keystore in Codemagic: Team settings > Code signing identities > Android keystores,
+#   reference name "dinomeals_upload". Never commit the keystore or its passwords.
 # (The signed App Store workflow gets added once Dino Meals LLC is in the Apple Developer Program.)
 workflows:
   ios-simulator:
@@ -28,3 +31,26 @@ workflows:
           zip -qr "$CM_BUILD_DIR/DinoMeals-simulator.zip" App.app
     artifacts:
       - DinoMeals-simulator.zip
+
+  android-release:
+    name: Android app (Google Play .aab)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      java: 21
+      android_signing:
+        - dinomeals_upload
+    scripts:
+      - name: Install app tools
+        script: cd mobile && npm ci
+      - name: Sync Android
+        script: cd mobile && npx cap sync android
+      - name: Build signed app bundle
+        script: |
+          cd mobile/android
+          chmod +x gradlew
+          # Each build gets a higher version code (Google Play needs a new one every upload).
+          ./gradlew bundleRelease -PdinoVersionCode=$((100 + ${PROJECT_BUILD_NUMBER:-0}))
+    artifacts:
+      - mobile/android/app/build/outputs/bundle/release/*.aab

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1088653865954",
+    "project_id": "dinomeals-19480",
+    "storage_bucket": "dinomeals-19480.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1088653865954:android:328a0d8b6390dd4507bfbb",
+        "android_client_info": {
+          "package_name": "app.dinomeals.order"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMxqtFX_2xMHuPQlstR3EIhv407-POF8s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
