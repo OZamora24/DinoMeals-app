@@ -22,7 +22,7 @@ export default function LegalPage({ content, children }) {
       <SiteNav lang={lang} setLang={setLang} t={t} />
       <main className="legal">
         <h1 className="display">{c.title}</h1>
-        <p className="muted small">{lang === 'es' ? 'Última actualización' : 'Last updated'}: {LEGAL.updated[lang === 'es' ? 'es' : 'en']}</p>
+        <p className="muted small">{lang === 'es' ? 'Última actualización' : 'Last updated'}: {c.updated || LEGAL.updated[lang === 'es' ? 'es' : 'en']}</p>
         {c.intro && <p className="legal-intro">{c.intro}</p>}
         {children}
         {c.sections.map((s, i) => (
